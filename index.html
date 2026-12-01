@@ -8,19 +8,19 @@
 <title>SprintFAT 雙機計時</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;padding:0 0 75px;font-family:sans-serif;background:#0b0d12;color:#f1f5f9;user-select:none}
+body{margin:0;padding:0 0 72px;font-family:sans-serif;background:#0b0d12;color:#f1f5f9;user-select:none}
 .top{position:sticky;top:0;z-index:50;background:#0b0d12ee;border-bottom:1px solid #252b38;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
 .pill{font-size:12px;padding:5px 10px;border-radius:20px;background:#ffb70322;color:#ffb703;border:1px solid #ffb70355;font-weight:700}
 .pill.ok{background:#00f5d422;color:#00f5d4;border-color:#00f5d455}
 .page{display:none;padding:14px;max-width:480px;margin:0 auto}.page.active{display:block}
 .card{background:#151922;border:1px solid #252b38;border-radius:14px;padding:14px;margin-bottom:12px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.tab{background:#151922;border:1.5px solid #252b38;border-radius:12px;padding:12px;text-align:center;color:#8b95a5;font-weight:700}
+.tab{background:#151922;border:1.5px solid #252b38;border-radius:12px;padding:13px;text-align:center;color:#8b95a5;font-weight:700;font-size:15px}
 .tab.on1{border-color:#ff2a5f;color:#fff;background:#ff2a5f1a}.tab.on2{border-color:#00f5d4;color:#fff;background:#00f5d41a}
 .btn{width:100%;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700;color:#fff;background:#202634;margin-top:6px}
 .btn:disabled{opacity:.4}.red{background:#ff2a5f}.mint{background:#00f5d4;color:#051614}
-.box{text-align:center;padding:16px 8px;border-radius:10px;background:#0e1117;border:1px dashed #2e3646;margin:10px 0}
-.bar-w{height:6px;background:#1e2430;border-radius:4px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:#00f5d4}
+.box{text-align:center;padding:18px 8px;border-radius:10px;background:#0e1117;border:1px dashed #2e3646;margin:10px 0}
+.bar-w{height:6px;background:#1e2430;border-radius:4px;overflow:hidden;margin-top:12px}.bar{height:100%;width:0;background:#00f5d4}
 .ts{font-family:monospace;font-size:26px;font-weight:800;color:#00f5d4;text-align:center;margin:6px 0}
 .stage{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/10}
 video{width:100%;height:100%;object-fit:cover;display:block}
@@ -29,18 +29,18 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 .fbtn{background:#202634;color:#fff;border:1px solid #30384a;padding:10px 0;border-radius:8px;font-weight:700}
 input,select{background:#0e1117;border:1px solid #2e3646;color:#fff;padding:10px;border-radius:8px;font-size:16px;width:100%;font-family:monospace}
 .big{font-size:44px;font-weight:900;color:#00f5d4;font-family:monospace}
-.nav{position:fixed;bottom:0;left:0;right:0;background:#151922f2;border-top:1px solid #252b38;display:flex;padding:8px 0 12px}
-.nitem{flex:1;text-align:center;font-size:12px;color:#8b95a5;font-weight:700}.nitem.active{color:#00f5d4}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#151922f2;border-top:1px solid #252b38;display:flex;padding:12px 0 14px}
+.nitem{flex:1;text-align:center;font-size:14px;color:#8b95a5;font-weight:700}.nitem.active{color:#00f5d4}
 .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #252b38}
 </style>
 </head>
 <body>
-<div class="top"><b>⚡ Sprint<span style="color:#00f5d4">FAT</span></b><div id="pill" class="pill" onclick="sync()">⏳ 對時中...</div></div>
+<div class="top"><b>Sprint<span style="color:#00f5d4">FAT</span></b><div id="pill" class="pill" onclick="sync()">對時中...</div></div>
 
 <div id="p1" class="page active">
   <div class="tabs">
-    <div id="t1" class="tab on1" onclick="mode(1)">🔫 起點發令機</div>
-    <div id="t2" class="tab" onclick="mode(2)">🏁 終點錄影機</div>
+    <div id="t1" class="tab on1" onclick="mode(1)">起點發令機</div>
+    <div id="t2" class="tab" onclick="mode(2)">終點錄影機</div>
   </div>
 
   <div id="v1">
@@ -50,47 +50,47 @@ input,select{background:#0e1117;border:1px solid #2e3646;color:#fff;padding:10px
         <input type="number" id="prep" value="8" min="3" max="30">
       </div>
       <div class="box">
-        <div id="st" style="font-size:22px;font-weight:800;color:#ffb703">準備就緒</div>
+        <div id="st" style="font-size:24px;font-weight:800;color:#ffb703">準備就緒</div>
         <div class="bar-w"><div id="bar" class="bar"></div></div>
-        <div style="font-size:11px;color:#8b95a5;margin-top:6px">逼～(就位) → 嗶嗶(預備) → 槍聲(起跑)</div>
+        <div style="font-size:12px;color:#8b95a5;margin-top:8px">各就位 → 預備 → 開始</div>
       </div>
       <button id="fbtn" class="btn red" onclick="runGun()">開始倒數發令</button>
     </div>
     <div class="card">
       <div style="font-size:12px;color:#8b95a5">起跑精確時間戳 (ms)</div>
       <div id="tsOut" class="ts">-------------</div>
-      <button class="btn" onclick="copyTs()">📋 複製 13 位數</button>
+      <button class="btn" onclick="copyTs()">複製 13 位數</button>
     </div>
   </div>
 
   <div id="v2" style="display:none">
     <div class="card">
       <div class="stage"><div class="line"></div><video id="pre" autoplay muted playsinline></video><video id="pb" controls playsinline style="display:none"></video></div>
-      <button id="rbtn" class="btn red" onclick="rec()">🔴 開始終點錄影</button>
+      <button id="rbtn" class="btn red" onclick="rec()">開始終點錄影</button>
       <div id="scrub" style="display:none;margin-top:8px">
         <div class="fgrid">
           <button class="fbtn" onclick="step(-10)">-10幀</button><button class="fbtn" onclick="step(-1)">-1幀</button>
           <button class="fbtn" onclick="step(1)">+1幀</button><button class="fbtn" onclick="step(10)">+10幀</button>
         </div>
-        <button class="btn mint" onclick="lock()">✓ 鎖定軀幹壓線瞬間</button>
+        <button class="btn mint" onclick="lock()">鎖定軀幹壓線瞬間</button>
       </div>
     </div>
     <div class="card">
       <div style="display:flex;gap:6px"><input type="number" id="tsIn" placeholder="貼上起點 13 位數" oninput="calc()"><button class="btn" style="width:80px;margin:0" onclick="pasteTs()">貼上</button></div>
       <div class="box"><div id="res" class="big">--.-- s</div><div id="meta" style="font-size:12px;color:#8b95a5">壓線時間戳：尚未鎖定</div></div>
-      <button id="sbtn" class="btn" onclick="save()" disabled>💾 儲存成績</button>
+      <button id="sbtn" class="btn" onclick="save()" disabled>儲存成績</button>
     </div>
   </div>
 </div>
 
 <div id="p2" class="page"><div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>歷史紀錄</b><button onclick="csv()" style="background:#202634;color:#00f5d4;border:none;padding:4px 8px;border-radius:6px">匯出CSV</button></div><div id="logs"></div></div></div>
 
-<div class="nav"><div class="nitem active" onclick="nav('p1',this)">⏱️ 計時</div><div class="nitem" onclick="nav('p2',this)">📊 成績紀錄</div></div>
+<div class="nav"><div class="nitem active" onclick="nav('p1',this)">計時</div><div class="nitem" onclick="nav('p2',this)">成績紀錄</div></div>
 
 <script>
 let off=0,ctx,ana,mic,mr,cks=[],cam=0,rStart=0,fLock=null,net=null;
 async function sync(){
-  const p=document.getElementById('pill');p.className='pill';p.innerText='⏳ 對時中...';
+  const p=document.getElementById('pill');p.className='pill';p.innerText='對時中...';
   let s=[];
   for(let i=0;i<5;i++){
     try{
@@ -102,8 +102,8 @@ async function sync(){
       if(m)s.push({o:(parseFloat(m[1])*1000+(t1-t0)/2)-Date.now(),rtt:t1-t0});
     }catch(e){}
   }
-  if(!s.length){p.innerText='⚠️ 點此重試';return;}
-  s.sort((a,b)=>a.rtt-b.rtt);off=s[0].o;p.className='pill ok';p.innerText=`✓ 已對時 (±${Math.round(s[0].rtt/2)}ms)`;
+  if(!s.length){p.innerText='點擊重試';return;}
+  s.sort((a,b)=>a.rtt-b.rtt);off=s[0].o;p.className='pill ok';p.innerText=`已對時 (±${Math.round(s[0].rtt/2)}ms)`;
 }
 sync();
 const now=()=>Date.now()+off;
@@ -130,19 +130,21 @@ async function runGun(){
   const cd=setInterval(()=>{
     st.style.color='#ffb703';st.innerText=`走回起跑線 (${sec}s)`;
     if(--sec<0){
-      clearInterval(cd);st.innerText='逼～ (各就位)';tone(1000,.75);
+      clearInterval(cd);st.innerText='各就位';tone(1000,.75);
+      const tSet=2500+Math.random()*1300;
       setTimeout(()=>{
-        st.innerText='嗶、嗶 (預備)';tone(1400,.12,0);tone(1400,.12,.25);
+        st.innerText='預備';tone(1400,.12,0);tone(1400,.12,.25);
+        const tGo=1300+Math.random()*1100;
         setTimeout(()=>{
           const b=new Uint8Array(ana.frequencyBinCount);let ok=0,fb=now();
           const lp=setInterval(()=>{
             ana.getByteTimeDomainData(b);let pk=0;for(let i=0;i<b.length;i++){let v=Math.abs(b[i]-128);if(v>pk)pk=v}
-            if(pk>42&&!ok){ok=1;clearInterval(lp);document.getElementById('tsOut').innerText=Math.round(now());st.style.color='#00f5d4';st.innerText='💥 砰！已鎖定起跑';btn.disabled=false;}
+            if(pk>42&&!ok){ok=1;clearInterval(lp);document.getElementById('tsOut').innerText=Math.round(now());st.style.color='#00f5d4';st.innerText='開始';btn.disabled=false;}
           },1);
           gun();
-          setTimeout(()=>{if(!ok){clearInterval(lp);document.getElementById('tsOut').innerText=Math.round(fb);st.style.color='#00f5d4';st.innerText='💥 已記錄發令';btn.disabled=false;}},300);
-        },1500+Math.random()*800);
-      },3200);
+          setTimeout(()=>{if(!ok){clearInterval(lp);document.getElementById('tsOut').innerText=Math.round(fb);st.style.color='#00f5d4';st.innerText='開始';btn.disabled=false;}},300);
+        },tGo);
+      },tSet);
     }
   },1000);
 }
@@ -161,8 +163,8 @@ async function initCam(){
 }
 function rec(){
   if(!mr)return;const b=document.getElementById('rbtn');
-  if(mr.state==='inactive'){cks=[];fLock=null;document.getElementById('pre').style.display='block';document.getElementById('pb').style.display='none';document.getElementById('scrub').style.display='none';mr.onstart=()=>rStart=now();mr.start();b.innerText='⏹ 停止錄影並判定';b.className='btn';}
-  else{mr.stop();b.innerText='🔴 重新錄影';b.className='btn red';}
+  if(mr.state==='inactive'){cks=[];fLock=null;document.getElementById('pre').style.display='block';document.getElementById('pb').style.display='none';document.getElementById('scrub').style.display='none';mr.onstart=()=>rStart=now();mr.start();b.innerText='停止錄影並判定';b.className='btn';}
+  else{mr.stop();b.innerText='重新錄影';b.className='btn red';}
 }
 function step(d){const pb=document.getElementById('pb');pb.pause();pb.currentTime=Math.max(0,pb.currentTime+d/60)}
 function lock(){const pb=document.getElementById('pb');fLock=rStart+pb.currentTime*1000;document.getElementById('meta').innerText='壓線：'+Math.round(fLock);calc()}
