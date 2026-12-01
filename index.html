@@ -92,10 +92,18 @@ let off=0,ctx,ana,mic,mr,cks=[],cam=0,rStart=0,fLock=null,net=null;
 async function sync(){
   const p=document.getElementById('pill');p.className='pill';p.innerText='⏳ 對時中...';
   let s=[];
-  for(let i=0;i<4;i++){
-    try{const t0=performance.now(),r=await fetch('https://worldtimeapi.org/api/timezone/Asia/Taipei',{cache:'no-store'}),t1=performance.now(),d=await r.json();s.push({o:(new Date(d.datetime).getTime()+(t1-t0)/2)-Date.now(),rtt:t1-t0})}catch(e){p.innerText='⚠️ 點此重試';return}
+  for(let i=0;i<5;i++){
+    try{
+      const t0=performance.now();
+      const r=await fetch('https://www.cloudflare.com/cdn-cgi/trace',{cache:'no-store'});
+      const t1=performance.now();
+      const txt=await r.text();
+      const m=txt.match(/ts=([\d.]+)/);
+      if(m)s.push({o:(parseFloat(m[1])*1000+(t1-t0)/2)-Date.now(),rtt:t1-t0});
+    }catch(e){}
   }
-  s.sort((a,b)=>a.rtt-b.rtt);off=(s[0].o+s[1].o)/2;p.className='pill ok';p.innerText=`✓ 已對時 (±${Math.round(s[0].rtt/2)}ms)`;
+  if(!s.length){p.innerText='⚠️ 點此重試';return;}
+  s.sort((a,b)=>a.rtt-b.rtt);off=s[0].o;p.className='pill ok';p.innerText=`✓ 已對時 (±${Math.round(s[0].rtt/2)}ms)`;
 }
 sync();
 const now=()=>Date.now()+off;
