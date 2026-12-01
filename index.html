@@ -25,8 +25,10 @@ body{margin:0;padding:0 0 72px;font-family:sans-serif;background:#0b0d12;color:#
 .stage{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/10}
 video{width:100%;height:100%;object-fit:cover;display:block}
 .line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#ff2a5f;z-index:10;pointer-events:none}
+.fps-tag{position:absolute;top:8px;right:8px;background:#000000aa;color:#00f5d4;font-family:monospace;font-size:11px;padding:3px 7px;border-radius:6px;z-index:10}
 .fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-.fbtn{background:#202634;color:#fff;border:1px solid #30384a;padding:10px 0;border-radius:8px;font-weight:700}
+.fbtn{background:#202634;color:#fff;border:1px solid #30384a;padding:10px 0;border-radius:8px;font-weight:700;font-size:13px}
+.fbtn.half{border-color:#00f5d455;color:#00f5d4}
 input,select{background:#0e1117;border:1px solid #2e3646;color:#fff;padding:10px;border-radius:8px;font-size:16px;width:100%;font-family:monospace}
 .big{font-size:44px;font-weight:900;color:#00f5d4;font-family:monospace}
 .nav{position:fixed;bottom:0;left:0;right:0;background:#151922f2;border-top:1px solid #252b38;display:flex;padding:12px 0 14px}
@@ -65,12 +67,14 @@ input,select{background:#0e1117;border:1px solid #2e3646;color:#fff;padding:10px
 
   <div id="v2" style="display:none">
     <div class="card">
-      <div class="stage"><div class="line"></div><video id="pre" autoplay muted playsinline></video><video id="pb" controls playsinline style="display:none"></video></div>
+      <div class="stage"><div id="fpsTag" class="fps-tag">-- FPS</div><div class="line"></div><video id="pre" autoplay muted playsinline></video><video id="pb" controls playsinline style="display:none"></video></div>
       <button id="rbtn" class="btn red" onclick="rec()">開始終點錄影</button>
       <div id="scrub" style="display:none;margin-top:8px">
         <div class="fgrid">
-          <button class="fbtn" onclick="step(-10)">-10幀</button><button class="fbtn" onclick="step(-1)">-1幀</button>
-          <button class="fbtn" onclick="step(1)">+1幀</button><button class="fbtn" onclick="step(10)">+10幀</button>
+          <button class="fbtn" onclick="step(-1)">-1幀</button>
+          <button class="fbtn half" onclick="step(-0.5)">-0.5幀</button>
+          <button class="fbtn half" onclick="step(0.5)">+0.5幀</button>
+          <button class="fbtn" onclick="step(1)">+1幀</button>
         </div>
         <button class="btn mint" onclick="lock()">鎖定軀幹壓線瞬間</button>
       </div>
@@ -88,7 +92,7 @@ input,select{background:#0e1117;border:1px solid #2e3646;color:#fff;padding:10px
 <div class="nav"><div class="nitem active" onclick="nav('p1',this)">計時</div><div class="nitem" onclick="nav('p2',this)">成績紀錄</div></div>
 
 <script>
-let off=0,ctx,ana,mic,mr,cks=[],cam=0,rStart=0,fLock=null,net=null;
+let off=0,ctx,ana,mic,mr,cks=[],cam=0,rStart=0,fLock=null,net=null,realFps=60;
 async function sync(){
   const p=document.getElementById('pill');p.className='pill';p.innerText='對時中...';
   let s=[];
@@ -153,20 +157,28 @@ function copyTs(){const t=document.getElementById('tsOut').innerText;if(/^\d+$/.
 
 async function initCam(){
   if(cam)return;
-  try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',frameRate:{ideal:120}},audio:false});
-    document.getElementById('pre').srcObject=s;mr=new MediaRecorder(s);
-    mr.ondataavailable=e=>{if(e.data.size>0)cks.push(e.data)};
-    mr.onstop=()=>{const pb=document.getElementById('pb');document.getElementById('pre').style.display='none';pb.style.display='block';pb.src=URL.createObjectURL(new Blob(cks,{type:'video/mp4'}));document.getElementById('scrub').style.display='block'};
-    cam=1;
-  }catch(e){alert('請允許相機權限並用 HTTPS 開啟')}
+  const tries=[
+    {facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{min:60,ideal:240}},
+    {facingMode:'environment',frameRate:{ideal:120}},
+    {facingMode:'environment'}
+  ];
+  let s=null;
+  for(const v of tries){try{s=await navigator.mediaDevices.getUserMedia({video:v,audio:false});if(s)break;}catch(e){}}
+  if(!s)return alert('請允許相機權限並用 HTTPS 開啟');
+  const tk=s.getVideoTracks()[0],st=tk.getSettings();
+  if(st&&st.frameRate)realFps=Math.round(st.frameRate);
+  document.getElementById('fpsTag').innerText=realFps+' FPS';
+  document.getElementById('pre').srcObject=s;mr=new MediaRecorder(s);
+  mr.ondataavailable=e=>{if(e.data.size>0)cks.push(e.data)};
+  mr.onstop=()=>{const pb=document.getElementById('pb');document.getElementById('pre').style.display='none';pb.style.display='block';pb.src=URL.createObjectURL(new Blob(cks,{type:'video/mp4'}));document.getElementById('scrub').style.display='block'};
+  cam=1;
 }
 function rec(){
   if(!mr)return;const b=document.getElementById('rbtn');
   if(mr.state==='inactive'){cks=[];fLock=null;document.getElementById('pre').style.display='block';document.getElementById('pb').style.display='none';document.getElementById('scrub').style.display='none';mr.onstart=()=>rStart=now();mr.start();b.innerText='停止錄影並判定';b.className='btn';}
   else{mr.stop();b.innerText='重新錄影';b.className='btn red';}
 }
-function step(d){const pb=document.getElementById('pb');pb.pause();pb.currentTime=Math.max(0,pb.currentTime+d/60)}
+function step(d){const pb=document.getElementById('pb');pb.pause();pb.currentTime=Math.max(0,pb.currentTime+d/realFps)}
 function lock(){const pb=document.getElementById('pb');fLock=rStart+pb.currentTime*1000;document.getElementById('meta').innerText='壓線：'+Math.round(fLock);calc()}
 async function pasteTs(){try{document.getElementById('tsIn').value=(await navigator.clipboard.readText()).trim();calc()}catch(e){alert('請長按輸入框貼上')}}
 function calc(){
