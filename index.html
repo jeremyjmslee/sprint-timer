@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0d12">
-<title>SprintFAT 雙機計時 Pro</title>
+<title>SprintFAT Pro</title>
+<link id="manifest-link" rel="manifest">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding:0 0 76px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0b0d12;color:#f1f5f9;user-select:none}
@@ -40,6 +42,27 @@ input,select{background:#0e1117;border:1px solid #2e3646;color:#fff;padding:10px
 .nitem{flex:1;text-align:center;font-size:14px;color:#8b95a5;font-weight:700}.nitem.active{color:#00f5d4}
 .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #252b38}
 </style>
+<script>
+// 動態生成 PWA Manifest 與內嵌圖示，讓 Chrome 允許直接安裝成獨立 App
+(function(){
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0b0d12"/><rect x="242" y="64" width="28" height="384" rx="14" fill="#ff2a5f"/><text x="256" y="295" font-family="sans-serif" font-weight="900" font-size="140" fill="#00f5d4" text-anchor="middle">FAT</text></svg>`;
+  const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+  const manifest = {
+    name: "SprintFAT Pro 雙機計時",
+    short_name: "SprintFAT",
+    start_url: location.href.split('?')[0],
+    display: "standalone",
+    background_color: "#0b0d12",
+    theme_color: "#0b0d12",
+    icons: [
+      { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+      { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type: 'application/manifest+json'});
+  document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+})();
+</script>
 </head>
 <body>
 <div class="top">
@@ -166,7 +189,6 @@ async function sync(){
   }
   if(!s.length){p.innerText='點擊重試';return;}
   s.sort((a,b)=>a.rtt-b.rtt);
-  // 取延遲最低的前 3 筆平均，濾除單次網路抖動
   const top=s.slice(0,Math.min(3,s.length));
   off=top.reduce((acc,cur)=>acc+cur.o,0)/top.length;
   p.className='pill ok';
@@ -235,11 +257,11 @@ async function runGun(){
           let ok=0;
           const gunCallPerf=performance.now();
           const fb=now();
-          gun(); // 先觸發硬體發聲
+          gun();
 
           const lp=setInterval(()=>{
             const elapsed=performance.now()-gunCallPerf;
-            if(elapsed<4)return; // 過濾發聲前 4ms 的環境雜訊
+            if(elapsed<4)return;
             ana.getByteTimeDomainData(b);
             let pk=0;
             for(let i=0;i<b.length;i++){let v=Math.abs(b[i]-128);if(v>pk)pk=v}
@@ -256,7 +278,7 @@ async function runGun(){
           setTimeout(()=>{
             if(!ok){
               clearInterval(lp);
-              const ts=Math.round(fb+25); // 預設硬體輸出補償 25ms
+              const ts=Math.round(fb+25);
               document.getElementById('tsOut').innerText=ts;
               st.style.color='#00f5d4';st.innerText='開始！';
               hint.innerText='未偵測到峰值，已套用系統時間補償';
@@ -336,7 +358,6 @@ function rec(){
     document.getElementById('scrub').style.display='none';
     mr.onstart=()=>{
       rStart=now();
-      // 若瀏覽器支援真實影格回呼，以第一幀實際寫入時間修正啟動延遲
       if('requestVideoFrameCallback' in pre){
         pre.requestVideoFrameCallback(()=>{
           if(!firstFrameCaptured){rStart=now();firstFrameCaptured=true;}
@@ -409,7 +430,6 @@ function csv(){
   a.download='sprint_records.csv';a.click();
 }
 
-// 初始化對時與網址參數自動帶入
 sync();
 const qp=new URLSearchParams(location.search);
 if(qp.has('t')){
