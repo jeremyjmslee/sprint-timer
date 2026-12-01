@@ -1,1 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d12">
+<title>SprintFAT 雙機計時</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:0 0 75px;font-family:sans-serif;background:#0b0d12;color:#f1f5f9;user-select:none}
+.top{position:sticky;top:0;z-index:50;background:#0b0d12ee;border-bottom:1px solid #252b38;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.pill{font-size:12px;padding:5px 10px;border-radius:20px;background:#ffb70322;color:#ffb703;border:1px solid #ffb70355;font-weight:700}
+.pill.ok{background:#00f5d422;color:#00f5d4;border-color:#00f5d455}
+.page{display:none;padding:14px;max-width:480px;margin:0 auto}.page.active{display:block}
+.card{background:#151922;border:1px solid #252b38;border-radius:14px;padding:14px;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tab{background:#151922;border:1.5px solid #252b38;border-radius:12px;padding:12px;text-align:center;color:#8b95a5;font-weight:700}
+.tab.on1{border-color:#ff2a5f;color:#fff;background:#ff2a5f1a}.tab.on2{border-color:#00f5d4;color:#fff;background:#00f5d41a}
+.btn{width:100%;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700;color:#fff;background:#202634;margin-top:6px}
+.btn:disabled{opacity:.4}.red{background:#ff2a5f}.mint{background:#00f5d4;color:#051614}
+.box{text-align:center;padding:16px 8px;border-radius:10px;background:#0e1117;border:1px dashed #2e3646;margin:10px 0}
+.bar-w{height:6px;background:#1e2430;border-radius:4px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:#00f5d4}
+.ts{font-family:monospace;font-size:26px;font-weight:800;color:#00f5d4;text-align:center;margin:6px 0}
+.stage{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/10}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#ff2a5f;z-index:10;pointer-events:none}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.fbtn{background:#202634;color:#fff;border:1px solid #30384a;padding:10px 0;border-radius:8px;font-weight:700}
+input,select{background:#0e1117;border:1px solid #2e3646;color:#fff;padding:10px;border-radius:8px;font-size:16px;width:100%;font-family:monospace}
+.big{font-size:44px;font-weight:900;color:#00f5d4;font-family:monospace}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#151922f2;border-top:1px solid #252b38;display:flex;padding:8px 0 12px}
+.nitem{flex:1;text-align:center;font-size:12px;color:#8b95a5;font-weight:700}.nitem.active{color:#00f5d4}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #252b38}
+</style>
+</head>
+<body>
+<div class="top"><b>⚡ Sprint<span style="color:#00f5d4">FAT</span></b><div id="pill" class="pill" onclick="sync()">⏳ 對時中...</div></div>
 
+<div id="p1" class="page active">
+  <div class="tabs">
+    <div id="t1" class="tab on1" onclick="mode(1)">🔫 起點發令機</div>
+    <div id="t2" class="tab" onclick="mode(2)">🏁 終點錄影機</div>
+  </div>
+
+  <div id="v1">
+    <div class="card">
+      <div style="display:flex;gap:8px">
+        <select id="dist"><option value="100">100 公尺</option><option value="60">60 公尺</option><option value="30">30 公尺</option><option value="200">200 公尺</option></select>
+        <input type="number" id="prep" value="8" min="3" max="30">
+      </div>
+      <div class="box">
+        <div id="st" style="font-size:22px;font-weight:800;color:#ffb703">準備就緒</div>
+        <div class="bar-w"><div id="bar" class="bar"></div></div>
+        <div style="font-size:11px;color:#8b95a5;margin-top:6px">逼～(就位) → 嗶嗶(預備) → 槍聲(起跑)</div>
+      </div>
+      <button id="fbtn" class="btn red" onclick="runGun()">開始倒數發令</button>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;color:#8b95a5">起跑精確時間戳 (ms)</div>
+      <div id="tsOut" class="ts">-------------</div>
+      <button class="btn" onclick="copyTs()">📋 複製 13 位數</button>
+    </div>
+  </div>
+
+  <div id="v2" style="display:none">
+    <div class="card">
+      <div class="stage"><div class="line"></div><video id="pre" autoplay muted playsinline></video><video id="pb" controls playsinline style="display:none"></video></div>
+      <button id="rbtn" class="btn red" onclick="rec()">🔴 開始終點錄影</button>
+      <div id="scrub" style="display:none;margin-top:8px">
+        <div class="fgrid">
+          <button class="fbtn" onclick="step(-10)">-10幀</button><button class="fbtn" onclick="step(-1)">-1幀</button>
+          <button class="fbtn" onclick="step(1)">+1幀</button><button class="fbtn" onclick="step(10)">+10幀</button>
+        </div>
+        <button class="btn mint" onclick="lock()">✓ 鎖定軀幹壓線瞬間</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:6px"><input type="number" id="tsIn" placeholder="貼上起點 13 位數" oninput="calc()"><button class="btn" style="width:80px;margin:0" onclick="pasteTs()">貼上</button></div>
+      <div class="box"><div id="res" class="big">--.-- s</div><div id="meta" style="font-size:12px;color:#8b95a5">壓線時間戳：尚未鎖定</div></div>
+      <button id="sbtn" class="btn" onclick="save()" disabled>💾 儲存成績</button>
+    </div>
+  </div>
+</div>
+
+<div id="p2" class="page"><div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>歷史紀錄</b><button onclick="csv()" style="background:#202634;color:#00f5d4;border:none;padding:4px 8px;border-radius:6px">匯出CSV</button></div><div id="logs"></div></div></div>
+
+<div class="nav"><div class="nitem active" onclick="nav('p1',this)">⏱️ 計時</div><div class="nitem" onclick="nav('p2',this)">📊 成績紀錄</div></div>
+
+<script>
+let off=0,ctx,ana,mic,mr,cks=[],cam=0,rStart=0,fLock=null,net=null;
+async function sync(){
+  const p=document.getElementById('pill');p.className='pill';p.innerText='⏳ 對時中...';
+  let s=[];
+  for(let i=0;i<4;i++){
+    try{const t0=performance.now(),r=await fetch('https://worldtimeapi.org/api/timezone/Asia/Taipei',{cache:'no-store'}),t1=performance.now(),d=await r.json();s.push({o:(new Date(d.datetime).getTime()+(t1-t0)/2)-Date.now(),rtt:t1-t0})}catch(e){p.innerText='⚠️ 點此重試';return}
+  }
+  s.sort((a,b)=>a.rtt-b.rtt);off=(s[0].o+s[1].o)/2;p.className='pill ok';p.innerText=`✓ 已對時 (±${Math.round(s[0].rtt/2)}ms)`;
+}
+sync();
+const now=()=>Date.now()+off;
+
+function nav(id,el){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nitem').forEach(x=>x.classList.remove('active'));el.classList.add('active');if(id==='p2')render();}
+function mode(m){document.getElementById('t1').className='tab'+(m===1?' on1':'');document.getElementById('t2').className='tab'+(m===2?' on2':'');document.getElementById('v1').style.display=m===1?'block':'none';document.getElementById('v2').style.display=m===2?'block':'none';if(m===2)initCam();}
+
+function tone(f,dur,dl=0,tp='sine',g=0.9){
+  const t=ctx.currentTime+dl,o=ctx.createOscillator(),gn=ctx.createGain();
+  o.type=tp;o.frequency.setValueAtTime(f,t);gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(gn);gn.connect(ctx.destination);o.start(t);o.stop(t+dur);
+}
+function gun(){
+  const t=ctx.currentTime,sz=ctx.sampleRate*.3,buf=ctx.createBuffer(1,sz,ctx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<sz;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ctx.sampleRate*.05));
+  const ns=ctx.createBufferSource(),gn=ctx.createGain();ns.buffer=buf;gn.gain.setValueAtTime(1,t);gn.gain.exponentialRampToValueAtTime(.001,t+.3);
+  ns.connect(gn);gn.connect(ctx.destination);ns.start(t);tone(2500,.15,0,'square',1);
+}
+
+async function runGun(){
+  if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
+  if(!mic){try{mic=await navigator.mediaDevices.getUserMedia({audio:true});const src=ctx.createMediaStreamSource(mic);ana=ctx.createAnalyser();ana.fftSize=256;src.connect(ana);meter();}catch(e){return alert('請允許麥克風權限')}}
+  const btn=document.getElementById('fbtn'),st=document.getElementById('st');let sec=+document.getElementById('prep').value||8;btn.disabled=true;
+  const cd=setInterval(()=>{
+    st.style.color='#ffb703';st.innerText=`走回起跑線 (${sec}s)`;
+    if(--sec<0){
+      clearInterval(cd);st.innerText='逼～ (各就位)';tone(1000,.75);
+      setTimeout(()=>{
+        st.innerText='嗶、嗶 (預備)';tone(1400,.12,0);tone(1400,.12,.25);
+        setTimeout(()=>{
+          const b=new Uint8Array(ana.frequencyBinCount);let ok=0,fb=now();
+          const lp=setInterval(()=>{
+            ana.getByteTimeDomainData(b);let pk=0;for(let i=0;i<b.length;i++){let v=Math.abs(b[i]-128);if(v>pk)pk=v}
+            if(pk>42&&!ok){ok=1;clearInterval(lp);document.getElementById('tsOut').innerText=Math.round(now());st.style.color='#00f5d4';st.innerText='💥 砰！已鎖定起跑';btn.disabled=false;}
+          },1);
+          gun();
+          setTimeout(()=>{if(!ok){clearInterval(lp);document.getElementById('tsOut').innerText=Math.round(fb);st.style.color='#00f5d4';st.innerText='💥 已記錄發令';btn.disabled=false;}},300);
+        },1500+Math.random()*800);
+      },3200);
+    }
+  },1000);
+}
+function meter(){const b=new Uint8Array(ana.frequencyBinCount);(function l(){ana.getByteTimeDomainData(b);let pk=0;for(let i=0;i<b.length;i++){let v=Math.abs(b[i]-128);if(v>pk)pk=v}document.getElementById('bar').style.width=Math.min(100,pk*1.2)+'%';requestAnimationFrame(l)})()}
+function copyTs(){const t=document.getElementById('tsOut').innerText;if(/^\d+$/.test(t)){navigator.clipboard.writeText(t);alert('已複製：'+t)}}
+
+async function initCam(){
+  if(cam)return;
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',frameRate:{ideal:120}},audio:false});
+    document.getElementById('pre').srcObject=s;mr=new MediaRecorder(s);
+    mr.ondataavailable=e=>{if(e.data.size>0)cks.push(e.data)};
+    mr.onstop=()=>{const pb=document.getElementById('pb');document.getElementById('pre').style.display='none';pb.style.display='block';pb.src=URL.createObjectURL(new Blob(cks,{type:'video/mp4'}));document.getElementById('scrub').style.display='block'};
+    cam=1;
+  }catch(e){alert('請允許相機權限並用 HTTPS 開啟')}
+}
+function rec(){
+  if(!mr)return;const b=document.getElementById('rbtn');
+  if(mr.state==='inactive'){cks=[];fLock=null;document.getElementById('pre').style.display='block';document.getElementById('pb').style.display='none';document.getElementById('scrub').style.display='none';mr.onstart=()=>rStart=now();mr.start();b.innerText='⏹ 停止錄影並判定';b.className='btn';}
+  else{mr.stop();b.innerText='🔴 重新錄影';b.className='btn red';}
+}
+function step(d){const pb=document.getElementById('pb');pb.pause();pb.currentTime=Math.max(0,pb.currentTime+d/60)}
+function lock(){const pb=document.getElementById('pb');fLock=rStart+pb.currentTime*1000;document.getElementById('meta').innerText='壓線：'+Math.round(fLock);calc()}
+async function pasteTs(){try{document.getElementById('tsIn').value=(await navigator.clipboard.readText()).trim();calc()}catch(e){alert('請長按輸入框貼上')}}
+function calc(){
+  const s=+document.getElementById('tsIn').value;
+  if(s>0&&fLock){net=(fLock-s)/1000;const d=+document.getElementById('dist').value||100;document.getElementById('res').innerText=net.toFixed(2)+' s';document.getElementById('meta').innerText=`均速 ${(d/net).toFixed(2)} m/s (${(d/net*3.6).toFixed(1)} km/h)`;document.getElementById('sbtn').disabled=false;}
+}
+function save(){
+  if(!net||net<=0)return;const d=document.getElementById('dist').value+'m',l=JSON.parse(localStorage.getItem('sp_logs')||'[]');
+  l.unshift({t:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),d,s:+net.toFixed(2)});
+  localStorage.setItem('sp_logs',JSON.stringify(l));document.getElementById('sbtn').disabled=true;alert('已儲存');
+}
+function render(){
+  const l=JSON.parse(localStorage.getItem('sp_logs')||'[]');
+  document.getElementById('logs').innerHTML=l.length?l.map(x=>`<div class="row"><span><b>${x.d}</b> (${x.t})</span><b style="color:#00f5d4;font-size:20px">${x.s.toFixed(2)}s</b></div>`).join(''):'尚無紀錄';
+}
+function csv(){
+  const l=JSON.parse(localStorage.getItem('sp_logs')||'[]');if(!l.length)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF時間,距離,秒數\n'+l.map(x=>`${x.t},${x.d},${x.s}`).join('\n')],{type:'text/csv'}));a.download='sprint.csv';a.click();
+}
+</script>
+</body>
+</html>
